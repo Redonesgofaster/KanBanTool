@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kanbantool",
+  "main": "worker.js",
+  "compatibility_date": "2026-01-01",
+  "observability": {
+    "enabled": true
+  },
+  "kv_namespaces": [
+    {
+      "binding": "BOARD_KV",
+      "id": "6d5f0ebff12948198aa6fd60e21955ad"
+    }
+  ],
+  "vars": {
+    "ALLOWED_ORIGIN": "https://kanbantool.russwrightson.workers.dev"
+  }
+}
