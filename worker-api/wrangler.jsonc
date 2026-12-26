@@ -13,6 +13,6 @@
     }
   ],
   "vars": {
-    "ALLOWED_ORIGIN": "https://kanbantool.russwrightson.workers.dev"
+    "ALLOWED_ORIGIN": "https://wild-violet-acfc.russwrightson.workers.dev"
   }
 }
