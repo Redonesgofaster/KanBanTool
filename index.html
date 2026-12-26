@@ -1,513 +1,694 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ARCADE // Kanban Workboard</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Grind Board</title>
   <style>
     :root {
-      --bg: #070913;
-      --panel: #0e1326;
-      --panel-2: #141b36;
-      --text: #eef2ff;
-      --muted: #8b95b8;
-      --border: rgba(120, 145, 255, 0.22);
-      --cyan: #22d3ee;
-      --pink: #f43f5e;
-      --violet: #a855f7;
-      --amber: #f59e0b;
-      --emerald: #10b981;
-      --radius: 12px;
+      --bg: #0b0d14;
+      --panel: #121724;
+      --card: #181f30;
+      --ink: #eef2ff;
+      --muted: #96a2c2;
+      --line: #27314d;
+      --accent: #38f2af;
+      --warn: #ffbe3b;
+      --danger: #ff5c77;
     }
-
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background:
-        radial-gradient(900px 500px at 10% -10%, rgba(34, 211, 238, 0.14), transparent 60%),
-        radial-gradient(800px 500px at 90% 0%, rgba(168, 85, 247, 0.14), transparent 60%),
-        var(--bg);
-      color: var(--text);
-      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
     }
-
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      backdrop-filter: blur(12px);
-      background: rgba(7, 9, 19, 0.88);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 8px;
       align-items: center;
       justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(11, 13, 20, 0.94);
+      border-bottom: 1px solid var(--line);
     }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .stat {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel);
+    }
+    .stat strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+    button, input, select, textarea {
+      font: inherit;
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12.5px;
+    }
+    textarea { resize: vertical; min-height: 64px; }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #143831; border-color: var(--accent); color: #c8ffef; }
+    button.danger { background: #361520; border-color: var(--danger); color: #ffc7d2; }
 
-    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .logo {
-      font-weight: 800; letter-spacing: 0.12em; font-size: 0.92rem;
-      color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.45);
-      padding: 6px 10px; border-radius: 8px; background: rgba(34, 211, 238, 0.08);
-    }
+    .wrap { max-width: 1440px; margin: 0 auto; padding: 10px 12px 40px; display: grid; gap: 10px; }
 
-    .hud-pill {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 999px; padding: 5px 11px; font-size: 0.82rem;
-      display: flex; align-items: center; gap: 8px;
-    }
-
-    .xp-bar { width: 84px; height: 7px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
-    .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width 0.25s ease; }
-
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input, select, textarea, button { font: inherit; color: var(--text); }
-    .input, .select {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 7px 10px; font-size: 0.85rem; outline: none;
-    }
-    .btn {
-      background: var(--panel-2); border: 1px solid var(--border);
-      border-radius: 8px; padding: 7px 12px; font-size: 0.84rem; cursor: pointer;
-    }
-    .btn:hover { border-color: var(--cyan); }
-    .btn-primary {
-      background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(168, 85, 247, 0.24));
-      border-color: rgba(34, 211, 238, 0.65); font-weight: 600;
-    }
-
-    /* Boss Milestone Banner */
-    .boss-wrap {
-      margin: 16px 20px 0;
-      background: linear-gradient(180deg, rgba(20, 27, 54, 0.92), rgba(14, 19, 38, 0.92));
-      border: 1px solid rgba(244, 63, 94, 0.35);
-      border-radius: var(--radius);
-      padding: 14px 18px;
+    .strip { display: grid; grid-template-columns: 1.35fr 1fr; gap: 10px; }
+    @media (max-width: 860px) { .strip { grid-template-columns: 1fr; } }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
       display: grid;
-      grid-template-columns: auto 1fr auto;
-      gap: 16px;
-      align-items: center;
+      gap: 6px;
     }
-    .boss-icon {
-      width: 52px; height: 52px; object-fit: contain;
-      filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.45));
-    }
-    .boss-meta { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-    .boss-name { font-weight: 750; letter-spacing: 0.04em; }
-    .boss-reward { font-size: 0.8rem; color: var(--muted); }
-    .hp-bar {
-      margin-top: 8px; height: 12px; border-radius: 999px;
-      background: rgba(255,255,255,0.08); overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.08);
-    }
-    .hp-fill {
-      height: 100%; width: 100%;
-      background: linear-gradient(90deg, var(--pink), var(--amber));
-      transition: width 0.3s ease;
-    }
+    .sprint-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .sprint-goal { font-weight: 600; font-size: 13px; }
+    .meter { height: 9px; background: #090c14; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+    .meter > i { display: block; height: 100%; background: var(--accent); transition: width 0.2s; }
 
-    .board {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
-      gap: 16px; padding: 18px 20px 28px; align-items: start;
+    .members { display: flex; flex-wrap: wrap; gap: 6px; }
+    .member {
+      flex: 1 1 115px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
     }
-    .column {
-      background: rgba(14, 19, 38, 0.88); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 12px; min-height: 400px;
-      display: flex; flex-direction: column; gap: 10px;
+    .member small { color: var(--muted); display: block; font-size: 11px; }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .filters input[type="search"] { flex: 1 1 200px; min-width: 150px; }
+
+    .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
+    @media (max-width: 900px) {
+      .board { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; padding-bottom: 8px; }
+      .col { flex: 0 0 85vw; scroll-snap-align: start; }
     }
-    .column.drag-over { border-color: var(--cyan); box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.45); }
-    .col-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .col-title { font-size: 0.84rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; }
-    .count { font-size: 0.76rem; color: var(--muted); background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 999px; }
+    .col {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      display: grid;
+      gap: 7px;
+      min-height: 240px;
+    }
+    .col.over { border-color: var(--accent); }
+    .col-h { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 2px; }
 
     .card {
-      background: var(--panel-2); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px; padding: 12px; cursor: grab;
-      display: flex; flex-direction: column; gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 8px;
+      display: grid;
+      gap: 6px;
     }
-    .card:hover { border-color: rgba(34, 211, 238, 0.5); }
-    .card.dragging { opacity: 0.45; }
-    .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-    .card-title-wrap { display: flex; gap: 8px; align-items: center; }
-    .tier-dagger { width: 26px; height: 26px; object-fit: contain; flex-shrink: 0; }
-    .card-title { font-weight: 650; font-size: 0.93rem; line-height: 1.3; }
-    .pts {
-      font-size: 0.72rem; font-weight: 700; color: var(--cyan);
-      background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.35);
-      padding: 2px 6px; border-radius: 6px; white-space: nowrap;
-    }
-    .card-desc { font-size: 0.82rem; color: var(--muted); white-space: pre-wrap; }
-    .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.74rem; }
-    .tag { padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(168,85,247,0.45); background: rgba(168,85,247,0.14); color: #e9d5ff; }
-    .assignee { color: var(--emerald); margin-left: auto; }
-    .card-actions { display: flex; justify-content: flex-end; gap: 6px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.05); }
-    .btn-sm { padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; }
+    .card-top { display: flex; gap: 7px; align-items: flex-start; }
+    .thumb { width: 34px; height: 26px; border-radius: 4px; object-fit: cover; border: 1px solid var(--line); background: #090c14; flex: 0 0 auto; }
+    .card-title { font-size: 13px; line-height: 1.25; font-weight: 600; }
+    .card-desc { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+    .meta { display: flex; flex-wrap: wrap; gap: 5px; font-size: 11px; color: var(--muted); align-items: center; }
+    .tag { padding: 1px 5px; border-radius: 4px; background: #0d1220; border: 1px solid var(--line); color: var(--accent); }
+    .pill-tag { padding: 1px 5px; border-radius: 4px; background: #121726; border: 1px solid var(--line); color: var(--muted); }
+    .due-soon { color: var(--warn); }
+    .due-late { color: var(--danger); font-weight: 600; }
+    .checks { display: grid; gap: 3px; }
+    .check-item { display: flex; gap: 5px; align-items: center; font-size: 11.5px; color: var(--muted); }
+    .check-item.done { text-decoration: line-through; opacity: 0.7; }
+    .actions { display: flex; flex-wrap: wrap; gap: 4px; }
+    .actions button { padding: 3px 6px; font-size: 11px; }
 
     dialog {
-      border: 1px solid var(--border); border-radius: 14px; background: var(--panel);
-      color: var(--text); width: min(520px, 92vw); padding: 18px;
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      width: min(520px, 94vw);
     }
-    dialog::backdrop { background: rgba(2, 4, 12, 0.72); backdrop-filter: blur(4px); }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    .full { grid-column: 1 / -1; }
-    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); }
-    textarea { min-height: 76px; resize: vertical; }
-    .modal-actions { display: flex; justify-content: space-between; margin-top: 14px; gap: 8px; }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+    .f { display: grid; gap: 3px; margin-bottom: 8px; }
+    .f label { font-size: 11.5px; color: var(--muted); }
+    .check-editor { display: grid; gap: 4px; margin-top: 4px; }
+    .check-row { display: flex; gap: 6px; align-items: center; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <div class="logo">ARCADE // BOARD</div>
-      <div class="hud-pill">
-        <span>LVL <strong id="lvl">1</strong></span>
-        <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
-        <span id="xpText">0 XP</span>
-      </div>
-      <div class="hud-pill" id="syncStatus">Sync: connecting…</div>
+    <div class="row">
+      <strong>Grind Board</strong>
+      <span class="stat">XP <strong id="xp">0</strong></span>
+      <span class="stat">Sprints <strong id="sprintsDone">0</strong></span>
+      <span class="stat" id="sync">local</span>
     </div>
-    <div class="controls">
-      <input id="searchInput" class="input" placeholder="Search cards, tags, owner..." />
-      <select id="assigneeFilter" class="select"><option value="">All owners</option></select>
-      <button class="btn" id="configBtn">Worker Auth</button>
-      <button class="btn btn-primary" id="newCardBtn">+ New Card</button>
+    <div class="row">
+      <button id="newCardBtn" class="primary">+ New Card</button>
+      <button id="authBtn">Sync</button>
+      <button id="pullBtn">Pull</button>
+      <button id="pushBtn">Push</button>
     </div>
   </header>
 
-  <section class="boss-wrap">
-    <img class="boss-icon" src="./assets/dagger_05_t.PNG" alt="Boss milestone relic" />
-    <div>
-      <div class="boss-meta">
-        <div>
-          <span class="boss-name" id="bossName">Release Gatekeeper</span>
-          <span class="boss-reward" id="bossReward"></span>
+  <main class="wrap">
+    <section class="strip">
+      <div class="box">
+        <div class="sprint-top">
+          <div>
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;">Active Sprint Objective</div>
+            <div class="sprint-goal" id="sprintTitle">Ship v1.0 & stabilize KV sync</div>
+          </div>
+          <div class="row">
+            <span class="stat"><strong id="sprintPts">0</strong> / <span id="sprintTarget">150</span> pts</span>
+            <button id="editSprintBtn">Edit Goal</button>
+            <button id="closeSprintBtn" class="primary">Complete Sprint</button>
+          </div>
         </div>
-        <div style="font-size:0.84rem;">
-          HP <strong id="bossHpText">300 / 300</strong> · Cleared: <strong id="bossCount">0</strong>
-        </div>
+        <div class="meter"><i id="sprintBar" style="width:0%"></i></div>
       </div>
-      <div class="hp-bar"><div class="hp-fill" id="bossHpFill"></div></div>
-    </div>
-    <button class="btn" id="editBossBtn">Edit Boss</button>
-  </section>
 
-  <main class="board" id="board"></main>
+      <div class="box">
+        <div style="font-size:11.5px;color:var(--muted);">Party XP (locked on first clear; moving cards later keeps XP)</div>
+        <div class="members" id="members"></div>
+      </div>
+    </section>
 
-  <dialog id="cardModal">
-    <form method="dialog" id="cardForm">
-      <h3 id="modalTitle" style="margin:0;">Card</h3>
-      <div class="form-grid">
-        <label class="full">Title<input id="fTitle" class="input" required /></label>
-        <label>Column<select id="fCol" class="select"></select></label>
-        <label>Tier / XP
-          <select id="fPts" class="select">
-            <option value="10">10 XP · Scout Dagger</option>
-            <option value="25" selected>25 XP · Steel Dagger</option>
-            <option value="50">50 XP · Heavy Dagger</option>
-            <option value="100">100 XP · Boss Dagger</option>
+    <section class="filters">
+      <input id="searchInput" type="search" placeholder="Filter title, description, tags..." />
+      <select id="memberFilter"><option value="">All assignees</option></select>
+      <select id="tagFilter"><option value="">All tags</option></select>
+      <button id="clearFiltersBtn">Reset</button>
+    </section>
+
+    <section class="board" id="board"></section>
+  </main>
+
+  <!-- Full Card Editor Modal -->
+  <dialog id="cardDlg">
+    <form id="cardForm">
+      <h3 id="cardDlgTitle" style="margin:0 0 10px;font-size:15px;">New Card</h3>
+      <input type="hidden" id="editId" />
+      <div class="f">
+        <label>Title</label>
+        <input id="cTitle" required placeholder="e.g., Audit KV retries on PUT" />
+      </div>
+      <div class="f">
+        <label>Description / Acceptance Notes</label>
+        <textarea id="cDesc" placeholder="Context, links, edge cases..."></textarea>
+      </div>
+      <div class="grid2">
+        <div class="f">
+          <label>Column</label>
+          <select id="cCol">
+            <option value="backlog">Queue</option>
+            <option value="active">Grinding</option>
+            <option value="review">Check</option>
+            <option value="cleared">Cleared</option>
           </select>
-        </label>
-        <label>Owner<input id="fAssignee" class="input" /></label>
-        <label>Due Date<input id="fDue" type="date" class="input" /></label>
-        <label class="full">Tags (comma-separated)<input id="fTags" class="input" /></label>
-        <label class="full">Notes<textarea id="fDesc" class="input"></textarea></label>
+        </div>
+        <div class="f">
+          <label>Assignee</label>
+          <input id="cAssignee" list="assigneeList" value="Sam" />
+          <datalist id="assigneeList">
+            <option value="Sam"></option>
+            <option value="Alex"></option>
+            <option value="Jordan"></option>
+          </datalist>
+        </div>
+        <div class="f">
+          <label>Effort Tier (Scryfall art + XP)</label>
+          <select id="cTier">
+            <option value="1">T1 · 25 XP</option>
+            <option value="2">T2 · 50 XP</option>
+            <option value="3" selected>T3 · 100 XP</option>
+            <option value="4">T4 · 175 XP</option>
+            <option value="5">T5 · 300 XP</option>
+          </select>
+        </div>
+        <div class="f">
+          <label>Sprint Points</label>
+          <input id="cPoints" type="number" min="0" max="500" value="50" />
+        </div>
+        <div class="f">
+          <label>Due Date</label>
+          <input id="cDue" type="date" />
+        </div>
+        <div class="f">
+          <label>Tags (comma-separated)</label>
+          <input id="cTags" placeholder="infra, ui, bug" />
+        </div>
       </div>
-      <div class="modal-actions">
-        <button type="button" class="btn" id="deleteCardBtn" style="border-color:rgba(244,63,94,0.6); color:#fda4af;">Delete</button>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn" id="cancelCardBtn">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save</button>
+      <div class="f">
+        <label>Checklist Items</label>
+        <div class="row">
+          <input id="checkDraft" type="text" placeholder="Add subtask..." style="flex:1;" />
+          <button type="button" id="addCheckBtn">Add</button>
+        </div>
+        <div class="check-editor" id="checkEditor"></div>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-top:10px;">
+        <button type="button" id="deleteCardBtn" class="danger" style="display:none;">Delete</button>
+        <div class="row">
+          <button type="button" id="cancelCardBtn">Cancel</button>
+          <button type="submit" class="primary">Save Card</button>
         </div>
       </div>
     </form>
   </dialog>
 
-  <dialog id="bossModal">
-    <form method="dialog" id="bossForm">
-      <h3 style="margin:0;">Boss Milestone</h3>
-      <div class="form-grid">
-        <label class="full">Boss Name<input id="bName" class="input" required /></label>
-        <label>Max HP<input id="bMaxHp" type="number" min="50" step="25" class="input" required /></label>
-        <label>Current HP<input id="bHp" type="number" min="0" step="1" class="input" required /></label>
-        <label class="full">Milestone Reward / Definition of Done<input id="bReward" class="input" /></label>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn" id="cancelBossBtn">Cancel</button>
-        <button type="submit" class="btn btn-primary">Update Boss</button>
+  <!-- Sprint Goal Editor -->
+  <dialog id="sprintDlg">
+    <form id="sprintForm">
+      <h3 style="margin:0 0 10px;font-size:15px;">Sprint Objective</h3>
+      <div class="f"><label>Objective</label><input id="sTitle" required /></div>
+      <div class="f"><label>Target Points</label><input id="sTarget" type="number" min="10" max="5000" required /></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" id="cancelSprintBtn">Cancel</button>
+        <button type="submit" class="primary">Save</button>
       </div>
     </form>
   </dialog>
 
-  <dialog id="authModal">
-    <h3 style="margin:0 0 8px;">Cloudflare Worker Endpoint</h3>
-    <div class="form-grid">
-      <label class="full">API URL<input id="cfgUrl" class="input" placeholder="https://arcade-kanban-api.<you>.workers.dev/api/board" /></label>
-      <label class="full">Write Token (stored in this browser)<input id="cfgToken" type="password" class="input" /></label>
-    </div>
-    <div class="modal-actions">
-      <button type="button" class="btn" id="closeAuthBtn">Close</button>
-      <button type="button" class="btn btn-primary" id="saveAuthBtn">Save & Reload</button>
-    </div>
+  <!-- Worker Auth -->
+  <dialog id="authDlg">
+    <form method="dialog">
+      <h3 style="margin:0 0 10px;font-size:15px;">Worker Sync</h3>
+      <div class="f"><label>API URL (/api/board)</label><input id="apiUrl" type="url" /></div>
+      <div class="f"><label>WRITE_TOKEN</label><input id="token" type="password" /></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button value="cancel">Cancel</button>
+        <button id="saveAuth" class="primary" value="ok">Save</button>
+      </div>
+    </form>
   </dialog>
 
   <script>
-    const CFG_KEY = 'arcade_worker_cfg_v1';
-    const COLUMNS = [
-      { id: 'backlog', title: 'Backlog', color: '#8b95b8' },
-      { id: 'active', title: 'In Progress', color: '#22d3ee' },
-      { id: 'review', title: 'Review', color: '#a855f7' },
-      { id: 'done', title: 'Cleared', color: '#10b981' }
+    const COLS = [
+      ['backlog', 'Queue'],
+      ['active', 'Grinding'],
+      ['review', 'Check'],
+      ['cleared', 'Cleared']
     ];
+    const TIERS = {
+      1: { q: 'Dagger of the Worthy', xp: 25, tag: 'T1' },
+      2: { q: 'Silver-Inlaid Dagger', xp: 50, tag: 'T2' },
+      3: { q: 'Sting, the Glinting Dagger', xp: 100, tag: 'T3' },
+      4: { q: 'Sword of Feast and Famine', xp: 175, tag: 'T4' },
+      5: { q: 'Embercleave', xp: 300, tag: 'T5' }
+    };
+    const KEY = 'grind_board_v4';
+    const AUTH = 'grind_auth_v1';
+    const ART = 'scryfall_crop_v1';
 
-    const DAGGER_BY_XP = [
-      { min: 100, src: './assets/dagger_04_t.PNG', alt: 'Ember dagger' },
-      { min: 50,  src: './assets/dagger_03_t.PNG', alt: 'Heavy dagger' },
-      { min: 25,  src: './assets/dagger_02_t.PNG', alt: 'Steel dagger' },
-      { min: 0,   src: './assets/dagger_01_t.png', alt: 'Scout dagger' }
-    ];
+    const makeDefault = () => ({
+      xp: 0,
+      xpGranted: [],
+      members: {
+        Sam: { xp: 0, clears: 0 },
+        Alex: { xp: 0, clears: 0 },
+        Jordan: { xp: 0, clears: 0 }
+      },
+      sprint: { title: 'Ship v1.0 & stabilize KV sync', targetPts: 150, completedCount: 0 },
+      cards: [
+        {
+          id: 'c1',
+          title: 'Wire Worker + KV binding',
+          description: 'Confirm GET/PUT persistence and CORS origin.',
+          col: 'active',
+          tier: 2,
+          points: 50,
+          assignee: 'Sam',
+          due: '',
+          tags: ['infra'],
+          checks: [{ text: 'Verify WRITE_TOKEN', done: true }, { text: 'Test refresh', done: false }]
+        }
+      ]
+    });
 
-    let cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
-    let state = { xp: 0, streak: 1, boss: { name: 'Release Gatekeeper', maxHp: 300, hp: 300, reward: '', defeatedCount: 0 }, cards: [] };
-    let editingId = null;
-    let saveTimer = null;
-
-    function daggerFor(pts) {
-      return DAGGER_BY_XP.find(d => Number(pts || 25) >= d.min) || DAGGER_BY_XP[DAGGER_BY_XP.length - 1];
+    function normalizeState(raw) {
+      const base = makeDefault();
+      const s = { ...base, ...(raw || {}) };
+      s.sprint = { ...base.sprint, ...(raw?.sprint || {}) };
+      s.members = { ...base.members, ...(raw?.members || {}) };
+      s.xpGranted = Array.isArray(raw?.xpGranted) ? raw.xpGranted : [];
+      s.cards = (Array.isArray(raw?.cards) ? raw.cards : base.cards).map(c => ({
+        id: c.id || 'c_' + Math.random().toString(36).slice(2, 8),
+        title: c.title || 'Untitled',
+        description: c.description || '',
+        col: c.col || c.column || 'backlog',
+        tier: Number(c.tier) || 2,
+        points: Number(c.points ?? c.bossDamage ?? 50),
+        assignee: c.assignee || 'Sam',
+        due: c.due || '',
+        tags: Array.isArray(c.tags) ? c.tags : [],
+        checks: Array.isArray(c.checks) ? c.checks : []
+      }));
+      return s;
     }
 
-    function setSync(text, ok = true) {
-      const el = document.getElementById('syncStatus');
-      el.textContent = `Sync: ${text}`;
-      el.style.borderColor = ok ? 'rgba(16,185,129,0.45)' : 'rgba(244,63,94,0.6)';
-    }
+    let state = (() => {
+      try { return normalizeState(JSON.parse(localStorage.getItem(KEY) || 'null')); }
+      catch { return makeDefault(); }
+    })();
+    let artCache = (() => {
+      try { return JSON.parse(localStorage.getItem(ART) || '{}'); }
+      catch { return {}; }
+    })();
+    let draftChecks = [];
 
-    async function fetchBoard() {
-      if (!cfg.url) { setSync('set Worker URL', false); return; }
+    const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+    const ensureMember = m => (state.members[m] ||= { xp: 0, clears: 0 });
+
+    async function fetchArt(query) {
+      const k = query.toLowerCase();
+      if (artCache[k]) return artCache[k];
       try {
-        const res = await fetch(cfg.url);
-        if (!res.ok) throw new Error(res.status);
-        state = await res.json();
-        setSync('live');
-        render();
-      } catch (e) {
-        setSync(`error (${e.message})`, false);
+        const r = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(query)}`);
+        if (!r.ok) throw 0;
+        const j = await r.json();
+        const url = j.image_uris?.art_crop || j.card_faces?.[0]?.image_uris?.art_crop;
+        if (!url) throw 0;
+        artCache[k] = { url, title: `${j.name} (${j.artist || 'MTG'})` };
+        localStorage.setItem(ART, JSON.stringify(artCache));
+        return artCache[k];
+      } catch {
+        return { url: '', title: query };
       }
     }
 
-    function scheduleSave() {
-      if (!cfg.url) return;
-      setSync('saving…');
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(async () => {
-        try {
-          const headers = { 'Content-Type': 'application/json' };
-          if (cfg.token) headers.Authorization = `Bearer ${cfg.token}`;
-          const res = await fetch(cfg.url, { method: 'PUT', headers, body: JSON.stringify(state) });
-          if (!res.ok) throw new Error(res.status);
-          setSync('saved');
-        } catch (e) {
-          setSync(`save failed (${e.message})`, false);
-        }
-      }, 250);
+    function moveCard(id, col) {
+      const c = state.cards.find(x => x.id === id);
+      if (!c) return;
+      c.col = col;
+      if (col === 'cleared' && !state.xpGranted.includes(c.id)) {
+        const xp = (TIERS[c.tier] || TIERS[1]).xp;
+        state.xpGranted.push(c.id);
+        state.xp += xp;
+        const m = ensureMember(c.assignee);
+        m.xp += xp;
+        m.clears += 1;
+      }
+      save();
+      render();
     }
 
-    function esc(s = '') {
-      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    function dueClass(due) {
+      if (!due) return '';
+      const today = new Date().toISOString().slice(0, 10);
+      if (due < today) return 'due-late';
+      if (due === today) return 'due-soon';
+      return '';
     }
 
-    function render() {
-      const level = Math.floor((state.xp || 0) / 100) + 1;
-      document.getElementById('lvl').textContent = level;
-      document.getElementById('xpFill').style.width = `${(state.xp || 0) % 100}%`;
-      document.getElementById('xpText').textContent = `${state.xp || 0} XP`;
-
-      const b = state.boss || { name: 'Milestone Boss', maxHp: 300, hp: 300, reward: '', defeatedCount: 0 };
-      document.getElementById('bossName').textContent = b.name;
-      document.getElementById('bossReward').textContent = b.reward ? `· Reward: ${b.reward}` : '';
-      document.getElementById('bossHpText').textContent = `${Math.max(0, b.hp)} / ${b.maxHp}`;
-      document.getElementById('bossCount').textContent = b.defeatedCount || 0;
-      document.getElementById('bossHpFill').style.width = `${Math.max(0, Math.min(100, (b.hp / Math.max(1, b.maxHp)) * 100))}%`;
-
-      const filterSel = document.getElementById('assigneeFilter');
-      const prevOwner = filterSel.value;
-      const owners = [...new Set(state.cards.map(c => c.assignee).filter(Boolean))].sort();
-      filterSel.innerHTML = '<option value="">All owners</option>' + owners.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
-      filterSel.value = owners.includes(prevOwner) ? prevOwner : '';
-
+    function filteredCards() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const member = document.getElementById('memberFilter').value;
+      const tag = document.getElementById('tagFilter').value;
+      return state.cards.filter(c => {
+        if (member && c.assignee !== member) return false;
+        if (tag && !c.tags.includes(tag)) return false;
+        if (q) {
+          const hay = `${c.title} ${c.description} ${c.tags.join(' ')} ${c.assignee}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function syncFilterOptions() {
+      const mSel = document.getElementById('memberFilter');
+      const tSel = document.getElementById('tagFilter');
+      const mVal = mSel.value;
+      const tVal = tSel.value;
+      const members = [...new Set([...Object.keys(state.members), ...state.cards.map(c => c.assignee)])].sort();
+      const tags = [...new Set(state.cards.flatMap(c => c.tags))].sort();
+      mSel.innerHTML = '<option value="">All assignees</option>' + members.map(m => `<option>${m}</option>`).join('');
+      tSel.innerHTML = '<option value="">All tags</option>' + tags.map(t => `<option>${t}</option>`).join('');
+      mSel.value = members.includes(mVal) ? mVal : '';
+      tSel.value = tags.includes(tVal) ? tVal : '';
+    }
+
+    async function render() {
+      save();
+      syncFilterOptions();
+
+      document.getElementById('xp').textContent = state.xp;
+      document.getElementById('sprintsDone').textContent = state.sprint.completedCount;
+
+      const clearedPts = state.cards.filter(c => c.col === 'cleared').reduce((sum, c) => sum + (Number(c.points) || 0), 0);
+      document.getElementById('sprintTitle').textContent = state.sprint.title;
+      document.getElementById('sprintPts').textContent = clearedPts;
+      document.getElementById('sprintTarget').textContent = state.sprint.targetPts;
+      document.getElementById('sprintBar').style.width = `${Math.min(100, (clearedPts / Math.max(1, state.sprint.targetPts)) * 100)}%`;
+
+      document.getElementById('members').innerHTML = Object.entries(state.members).map(([name, s]) => `
+        <div class="member">
+          <div><strong>${name}</strong><small>${s.clears} cleared</small></div>
+          <strong style="color:var(--accent)">${s.xp} XP</strong>
+        </div>
+      `).join('');
+
+      const visible = filteredCards();
       const board = document.getElementById('board');
       board.innerHTML = '';
 
-      for (const col of COLUMNS) {
-        const cards = state.cards.filter(c => c.column === col.id &&
-          (!filterSel.value || c.assignee === filterSel.value) &&
-          (!q || `${c.title} ${c.description} ${c.assignee} ${(c.tags||[]).join(' ')}`.toLowerCase().includes(q)));
-
-        const colEl = document.createElement('section');
-        colEl.className = 'column';
-        colEl.innerHTML = `
-          <div class="col-header">
-            <div class="col-title"><span class="dot" style="background:${col.color}"></span>${col.title}</div>
-            <span class="count">${cards.length}</span>
-          </div>`;
-
-        colEl.addEventListener('dragover', e => { e.preventDefault(); colEl.classList.add('drag-over'); });
-        colEl.addEventListener('dragleave', () => colEl.classList.remove('drag-over'));
-        colEl.addEventListener('drop', e => {
-          e.preventDefault(); colEl.classList.remove('drag-over');
-          moveCard(e.dataTransfer.getData('text/plain'), col.id);
+      for (const [colId, label] of COLS) {
+        const list = visible.filter(c => c.col === colId);
+        const col = document.createElement('div');
+        col.className = 'col';
+        col.innerHTML = `<div class="col-h"><span>${label}</span><span>${list.length}</span></div>`;
+        col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('over'); });
+        col.addEventListener('dragleave', () => col.classList.remove('over'));
+        col.addEventListener('drop', e => {
+          e.preventDefault(); col.classList.remove('over');
+          const id = e.dataTransfer.getData('text/plain');
+          if (id) moveCard(id, colId);
         });
 
-        for (const card of cards) {
-          const d = daggerFor(card.points);
-          const el = document.createElement('article');
+        for (const c of list) {
+          const t = TIERS[c.tier] || TIERS[1];
+          const art = await fetchArt(t.q);
+          const locked = state.xpGranted.includes(c.id);
+          const el = document.createElement('div');
           el.className = 'card';
           el.draggable = true;
-          el.addEventListener('dragstart', e => { el.classList.add('dragging'); e.dataTransfer.setData('text/plain', card.id); });
-          el.addEventListener('dragend', () => el.classList.remove('dragging'));
+          el.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', c.id));
+
+          const checksHtml = c.checks.length
+            ? `<div class="checks">${c.checks.map((ch, idx) => `
+                <label class="check-item ${ch.done ? 'done' : ''}">
+                  <input type="checkbox" data-chk="${c.id}:${idx}" ${ch.done ? 'checked' : ''} />
+                  <span>${ch.text}</span>
+                </label>`).join('')}</div>`
+            : '';
+
           el.innerHTML = `
             <div class="card-top">
-              <div class="card-title-wrap">
-                <img class="tier-dagger" src="${d.src}" alt="${d.alt}" />
-                <div class="card-title">${esc(card.title)}</div>
+              ${art.url ? `<img class="thumb" src="${art.url}" title="${art.title}" alt="" />` : ''}
+              <div style="min-width:0;flex:1;">
+                <div class="card-title">${c.title}</div>
+                ${c.description ? `<div class="card-desc">${c.description}</div>` : ''}
               </div>
-              <span class="pts">+${card.points || 25}</span>
             </div>
-            ${card.description ? `<div class="card-desc">${esc(card.description)}</div>` : ''}
             <div class="meta">
-              ${(card.tags||[]).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
-              ${card.assignee ? `<span class="assignee">@${esc(card.assignee)}</span>` : ''}
+              <span class="tag">${t.tag} · ${t.xp} XP</span>
+              <span class="pill-tag">${c.points} pts</span>
+              <span>${c.assignee}</span>
+              ${c.due ? `<span class="${dueClass(c.due)}">Due ${c.due}</span>` : ''}
+              ${c.tags.map(tg => `<span class="pill-tag">#${tg}</span>`).join('')}
+              <span>${locked ? 'XP locked' : 'pending'}</span>
             </div>
-            <div class="card-actions"><button class="btn btn-sm" data-edit="${card.id}">Edit</button></div>`;
-          el.querySelector('[data-edit]').addEventListener('click', () => openCardModal(card.id));
-          colEl.appendChild(el);
+            ${checksHtml}
+            <div class="actions">
+              <button data-edit="${c.id}">Edit</button>
+              ${colId !== 'cleared'
+                ? `<button class="primary" data-m="${c.id}:cleared">Clear</button>`
+                : `<button data-m="${c.id}:active">Reopen</button>`}
+            </div>
+          `;
+          col.appendChild(el);
         }
-        board.appendChild(colEl);
+        board.appendChild(col);
       }
+
+      board.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openCardEditor(b.dataset.edit));
+      board.querySelectorAll('[data-m]').forEach(b => {
+        const [id, col] = b.dataset.m.split(':');
+        b.onclick = () => moveCard(id, col);
+      });
+      board.querySelectorAll('[data-chk]').forEach(inp => {
+        inp.onchange = () => {
+          const [id, idx] = inp.dataset.chk.split(':');
+          const c = state.cards.find(x => x.id === id);
+          if (c && c.checks[idx]) { c.checks[idx].done = inp.checked; save(); render(); }
+        };
+      });
     }
 
-    function applyBossDamage(dmg) {
-      const b = state.boss;
-      b.hp = Math.max(0, (b.hp ?? b.maxHp) - dmg);
-      if (b.hp === 0) {
-        b.defeatedCount = (b.defeatedCount || 0) + 1;
-        b.hp = b.maxHp; // resets for next milestone cycle
-      }
+    const cardDlg = document.getElementById('cardDlg');
+    function renderCheckEditor() {
+      document.getElementById('checkEditor').innerHTML = draftChecks.map((ch, i) => `
+        <div class="check-row">
+          <input type="checkbox" ${ch.done ? 'checked' : ''} data-dchk="${i}" />
+          <span style="flex:1;font-size:12px;">${ch.text}</span>
+          <button type="button" data-drm="${i}">×</button>
+        </div>
+      `).join('');
+      document.querySelectorAll('[data-dchk]').forEach(el => el.onchange = () => { draftChecks[el.dataset.dchk].done = el.checked; });
+      document.querySelectorAll('[data-drm]').forEach(el => el.onclick = () => { draftChecks.splice(el.dataset.drm, 1); renderCheckEditor(); });
     }
 
-    function moveCard(id, targetCol) {
-      const card = state.cards.find(c => c.id === id);
-      if (!card || card.column === targetCol) return;
-      const wasDone = card.column === 'done';
-      card.column = targetCol;
-      const pts = Number(card.points || 25);
-      if (!wasDone && targetCol === 'done') {
-        state.xp = (state.xp || 0) + pts;
-        applyBossDamage(pts);
-      } else if (wasDone && targetCol !== 'done') {
-        state.xp = Math.max(0, (state.xp || 0) - pts);
-      }
+    function openCardEditor(id = null) {
+      const c = id ? state.cards.find(x => x.id === id) : null;
+      document.getElementById('cardDlgTitle').textContent = c ? 'Edit Card' : 'New Card';
+      document.getElementById('editId').value = c ? c.id : '';
+      document.getElementById('cTitle').value = c ? c.title : '';
+      document.getElementById('cDesc').value = c ? c.description : '';
+      document.getElementById('cCol').value = c ? c.col : 'backlog';
+      document.getElementById('cAssignee').value = c ? c.assignee : 'Sam';
+      document.getElementById('cTier').value = c ? String(c.tier) : '3';
+      document.getElementById('cPoints').value = c ? c.points : 50;
+      document.getElementById('cDue').value = c ? c.due : '';
+      document.getElementById('cTags').value = c ? c.tags.join(', ') : '';
+      draftChecks = c ? c.checks.map(x => ({ ...x })) : [];
+      document.getElementById('deleteCardBtn').style.display = c ? 'inline-block' : 'none';
+      renderCheckEditor();
+      cardDlg.showModal();
+    }
+
+    document.getElementById('newCardBtn').onclick = () => openCardEditor(null);
+    document.getElementById('cancelCardBtn').onclick = () => cardDlg.close();
+    document.getElementById('addCheckBtn').onclick = () => {
+      const inp = document.getElementById('checkDraft');
+      const text = inp.value.trim();
+      if (!text) return;
+      draftChecks.push({ text, done: false });
+      inp.value = '';
+      renderCheckEditor();
+    };
+    document.getElementById('deleteCardBtn').onclick = () => {
+      const id = document.getElementById('editId').value;
+      state.cards = state.cards.filter(c => c.id !== id);
+      cardDlg.close();
       render();
-      scheduleSave();
-    }
-
-    function openCardModal(id = null) {
-      editingId = id;
-      const fCol = document.getElementById('fCol');
-      fCol.innerHTML = COLUMNS.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
-      const del = document.getElementById('deleteCardBtn');
-      if (id) {
-        const c = state.cards.find(x => x.id === id);
-        document.getElementById('modalTitle').textContent = 'Edit Card';
-        document.getElementById('fTitle').value = c.title || '';
-        fCol.value = c.column || 'backlog';
-        document.getElementById('fPts').value = String(c.points || 25);
-        document.getElementById('fAssignee').value = c.assignee || '';
-        document.getElementById('fDue').value = c.due || '';
-        document.getElementById('fTags').value = (c.tags || []).join(', ');
-        document.getElementById('fDesc').value = c.description || '';
-        del.style.display = 'inline-block';
-      } else {
-        document.getElementById('modalTitle').textContent = 'New Card';
-        document.getElementById('cardForm').reset();
-        fCol.value = 'backlog';
-        del.style.display = 'none';
-      }
-      document.getElementById('cardModal').showModal();
-    }
-
-    document.getElementById('newCardBtn').addEventListener('click', () => openCardModal(null));
-    document.getElementById('cancelCardBtn').addEventListener('click', () => document.getElementById('cardModal').close());
-    document.getElementById('deleteCardBtn').addEventListener('click', () => {
-      state.cards = state.cards.filter(c => c.id !== editingId);
-      document.getElementById('cardModal').close();
-      render(); scheduleSave();
-    });
-
-    document.getElementById('cardForm').addEventListener('submit', e => {
+    };
+    document.getElementById('cardForm').onsubmit = e => {
       e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const assignee = document.getElementById('cAssignee').value.trim() || 'Sam';
+      ensureMember(assignee);
       const payload = {
-        id: editingId || 'c_' + Math.random().toString(36).slice(2, 9),
-        title: document.getElementById('fTitle').value.trim(),
-        column: document.getElementById('fCol').value,
-        points: Number(document.getElementById('fPts').value || 25),
-        assignee: document.getElementById('fAssignee').value.trim(),
-        due: document.getElementById('fDue').value,
-        tags: document.getElementById('fTags').value.split(',').map(s => s.trim()).filter(Boolean),
-        description: document.getElementById('fDesc').value.trim()
+        id: id || 'c_' + Date.now(),
+        title: document.getElementById('cTitle').value.trim(),
+        description: document.getElementById('cDesc').value.trim(),
+        col: document.getElementById('cCol').value,
+        assignee,
+        tier: Number(document.getElementById('cTier').value) || 3,
+        points: Number(document.getElementById('cPoints').value) || 0,
+        due: document.getElementById('cDue').value,
+        tags: document.getElementById('cTags').value.split(',').map(s => s.trim()).filter(Boolean),
+        checks: draftChecks.slice()
       };
-      if (editingId) {
-        const i = state.cards.findIndex(c => c.id === editingId);
-        if (i !== -1) state.cards[i] = payload;
-      } else state.cards.unshift(payload);
-      document.getElementById('cardModal').close();
-      render(); scheduleSave();
-    });
+      const idx = state.cards.findIndex(c => c.id === id);
+      if (idx >= 0) state.cards[idx] = payload;
+      else state.cards.unshift(payload);
+      if (payload.col === 'cleared' && !state.xpGranted.includes(payload.id)) {
+        state.xpGranted.push(payload.id);
+        const xp = (TIERS[payload.tier] || TIERS[1]).xp;
+        state.xp += xp;
+        state.members[assignee].xp += xp;
+        state.members[assignee].clears += 1;
+      }
+      cardDlg.close();
+      render();
+    };
 
-    document.getElementById('editBossBtn').addEventListener('click', () => {
-      const b = state.boss;
-      document.getElementById('bName').value = b.name || '';
-      document.getElementById('bMaxHp').value = b.maxHp || 300;
-      document.getElementById('bHp').value = b.hp ?? b.maxHp ?? 300;
-      document.getElementById('bReward').value = b.reward || '';
-      document.getElementById('bossModal').showModal();
-    });
-    document.getElementById('cancelBossBtn').addEventListener('click', () => document.getElementById('bossModal').close());
-    document.getElementById('bossForm').addEventListener('submit', e => {
+    const sprintDlg = document.getElementById('sprintDlg');
+    document.getElementById('editSprintBtn').onclick = () => {
+      document.getElementById('sTitle').value = state.sprint.title;
+      document.getElementById('sTarget').value = state.sprint.targetPts;
+      sprintDlg.showModal();
+    };
+    document.getElementById('cancelSprintBtn').onclick = () => sprintDlg.close();
+    document.getElementById('sprintForm').onsubmit = e => {
       e.preventDefault();
-      state.boss = {
-        ...state.boss,
-        name: document.getElementById('bName').value.trim(),
-        maxHp: Math.max(1, Number(document.getElementById('bMaxHp').value)),
-        hp: Math.max(0, Number(document.getElementById('bHp').value)),
-        reward: document.getElementById('bReward').value.trim()
-      };
-      document.getElementById('bossModal').close();
-      render(); scheduleSave();
-    });
+      state.sprint.title = document.getElementById('sTitle').value.trim() || state.sprint.title;
+      state.sprint.targetPts = Number(document.getElementById('sTarget').value) || 150;
+      sprintDlg.close();
+      render();
+    };
+    document.getElementById('closeSprintBtn').onclick = () => {
+      state.sprint.completedCount += 1;
+      state.cards = state.cards.filter(c => c.col !== 'cleared');
+      render();
+    };
 
-    document.getElementById('configBtn').addEventListener('click', () => {
-      document.getElementById('cfgUrl').value = cfg.url || '';
-      document.getElementById('cfgToken').value = cfg.token || '';
-      document.getElementById('authModal').showModal();
+    ['searchInput', 'memberFilter', 'tagFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', render);
+      document.getElementById(id).addEventListener('change', render);
     });
-    document.getElementById('closeAuthBtn').addEventListener('click', () => document.getElementById('authModal').close());
-    document.getElementById('saveAuthBtn').addEventListener('click', () => {
-      cfg = { url: document.getElementById('cfgUrl').value.trim(), token: document.getElementById('cfgToken').value.trim() };
-      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-      document.getElementById('authModal').close();
-      fetchBoard();
-    });
+    document.getElementById('clearFiltersBtn').onclick = () => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('memberFilter').value = '';
+      document.getElementById('tagFilter').value = '';
+      render();
+    };
 
-    document.getElementById('searchInput').addEventListener('input', render);
-    document.getElementById('assigneeFilter').addEventListener('change', render);
+    const authDlg = document.getElementById('authDlg');
+    document.getElementById('authBtn').onclick = () => {
+      const a = JSON.parse(localStorage.getItem(AUTH) || '{}');
+      document.getElementById('apiUrl').value = a.apiUrl || '';
+      document.getElementById('token').value = a.token || '';
+      authDlg.showModal();
+    };
+    document.getElementById('saveAuth').onclick = () => {
+      localStorage.setItem(AUTH, JSON.stringify({
+        apiUrl: document.getElementById('apiUrl').value.trim(),
+        token: document.getElementById('token').value.trim()
+      }));
+    };
+
+    async function sync(method) {
+      const a = JSON.parse(localStorage.getItem(AUTH) || '{}');
+      if (!a.apiUrl) { document.getElementById('sync').textContent = 'local'; return; }
+      try {
+        const headers = { Accept: 'application/json' };
+        if (method === 'PUT') {
+          headers['Content-Type'] = 'application/json';
+          if (a.token) headers.Authorization = `Bearer ${a.token}`;
+        }
+        const r = await fetch(a.apiUrl, { method, headers, body: method === 'PUT' ? JSON.stringify(state) : undefined });
+        if (!r.ok) throw 0;
+        if (method === 'GET') { state = normalizeState(await r.json()); render(); }
+        document.getElementById('sync').textContent = `${method} ok`;
+      } catch {
+        document.getElementById('sync').textContent = 'offline';
+      }
+    }
+
+    document.getElementById('pullBtn').onclick = () => sync('GET');
+    document.getElementById('pushBtn').onclick = () => sync('PUT');
 
     render();
-    fetchBoard();
   </script>
 </body>
 </html>
