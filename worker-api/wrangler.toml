@@ -4,7 +4,7 @@ compatibility_date = "2026-01-01"
 
 [[kv_namespaces]]
 binding = "BOARD_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "6d5f0ebff12948198aa6fd60e21955ad"
 
 [vars]
 ALLOWED_ORIGIN = "https://your-board.pages.dev"
