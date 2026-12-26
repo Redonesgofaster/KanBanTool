@@ -15,6 +15,7 @@
       --accent: #38f2af;
       --warn: #ffbe3b;
       --danger: #ff5c77;
+      --claim: #60a5fa;
     }
     * { box-sizing: border-box; }
     body {
@@ -58,10 +59,12 @@
       padding: 6px 9px;
       font-size: 12.5px;
     }
+    button:disabled, select:disabled, input:disabled { opacity: 0.5; cursor: not-allowed; }
     textarea { resize: vertical; min-height: 64px; }
     button { cursor: pointer; touch-action: manipulation; }
-    button:hover { border-color: var(--accent); }
+    button:hover:not(:disabled) { border-color: var(--accent); }
     button.primary { background: #143831; border-color: var(--accent); color: #c8ffef; }
+    button.claim-btn { background: #162944; border-color: var(--claim); color: #cde4ff; }
     button.danger { background: #361520; border-color: var(--danger); color: #ffc7d2; }
 
     .wrap { max-width: 1440px; margin: 0 auto; padding: 10px 12px 48px; display: grid; gap: 10px; }
@@ -100,7 +103,6 @@
     .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .filters input[type="search"] { flex: 1 1 200px; min-width: 150px; }
 
-    /* Mobile column jump pills */
     .col-nav { display: none; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
     .col-nav button { flex: 1 0 auto; padding: 6px 10px; font-size: 12px; }
     .col-nav button.active { border-color: var(--accent); background: #143831; color: #c8ffef; }
@@ -132,6 +134,7 @@
       gap: 6px;
     }
     .card.blocked { border-color: var(--danger); }
+    .card.claimable { border-style: dashed; border-color: #3b5b8c; }
     .card-top { display: flex; gap: 7px; align-items: flex-start; }
     .thumb { width: 36px; height: 27px; border-radius: 4px; object-fit: cover; border: 1px solid var(--line); background: #090c14; flex: 0 0 auto; }
     .card-title { font-size: 13px; line-height: 1.25; font-weight: 600; }
@@ -142,6 +145,7 @@
     .flag-sprint { border-color: #2f6f63; color: #9df7d8; }
     .flag-scope { border-color: #6b5626; color: var(--warn); }
     .flag-blocked { border-color: var(--danger); color: #ffc7d2; background: #361520; }
+    .flag-claim { border-color: var(--claim); color: #cde4ff; background: #13233a; }
     .due-soon { color: var(--warn); }
     .due-late { color: var(--danger); font-weight: 600; }
     .checks { display: grid; gap: 3px; }
@@ -149,6 +153,19 @@
     .check-item.done { text-decoration: line-through; opacity: 0.7; }
     .actions { display: flex; flex-wrap: wrap; gap: 4px; }
     .actions button { padding: 4px 7px; font-size: 11.5px; }
+
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .mode-opt {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
 
     details.archive {
       background: var(--panel);
@@ -250,6 +267,9 @@
       <label class="row" style="font-size:12px;color:var(--muted);">
         <input type="checkbox" id="sprintOnlyFilter" /> Sprint only
       </label>
+      <label class="row" style="font-size:12px;color:var(--muted);">
+        <input type="checkbox" id="claimOnlyFilter" /> Claimable only
+      </label>
       <button id="clearFiltersBtn">Reset</button>
     </section>
 
@@ -274,6 +294,19 @@
       <div class="f">
         <label>Notes / Acceptance Criteria</label>
         <textarea id="cDesc" placeholder="Context, PR links, edge cases..."></textarea>
+      </div>
+      <div class="f">
+        <label>Ownership Mode (either assigned to a party member or claimable)</label>
+        <div class="mode-switch">
+          <label class="mode-opt">
+            <input type="radio" name="assignMode" id="modeAssigned" value="assigned" checked />
+            <span>Assigned</span>
+          </label>
+          <label class="mode-opt">
+            <input type="radio" name="assignMode" id="modeClaimable" value="claimable" />
+            <span>Claimable (open)</span>
+          </label>
+        </div>
       </div>
       <div class="grid2">
         <div class="f">
@@ -341,7 +374,7 @@
   <!-- Party Roster Manager -->
   <dialog id="partyDlg">
     <h3 style="margin:0 0 8px;font-size:15px;">Party Roster</h3>
-    <p class="sprint-sub" style="margin:0 0 10px;">Add or rename teammates for task assignment. Removing a member keeps historical XP totals in the ledger.</p>
+    <p class="sprint-sub" style="margin:0 0 10px;">Add or rename teammates for task assignment and claiming. Removing a member keeps historical XP totals in the ledger.</p>
     <form id="addPartyForm" class="row" style="margin-bottom:10px;">
       <input id="partyNameInput" type="text" placeholder="New party member name..." required style="flex:1;" />
       <button type="submit" class="primary">Add</button>
@@ -402,7 +435,7 @@
       4: { q: 'Sword of Feast and Famine', xp: 175, tag: 'T4' },
       5: { q: 'Embercleave', xp: 300, tag: 'T5' }
     };
-    const KEY = 'grind_board_v5';
+    const KEY = 'grind_board_v6';
     const AUTH = 'grind_auth_v1';
     const ART = 'scryfall_crop_v1';
 
@@ -434,6 +467,7 @@
           col: 'active',
           tier: 2,
           points: 50,
+          claimable: false,
           assignee: 'Sam',
           due: '',
           tags: ['infra'],
@@ -441,6 +475,22 @@
           scopeAdded: false,
           blocked: false,
           checks: [{ text: 'Verify WRITE_TOKEN', done: true }, { text: 'Test refresh', done: false }]
+        },
+        {
+          id: 'c2',
+          title: 'Write smoke test for mobile snap lanes',
+          description: 'Open bounty for whoever has a spare phone.',
+          col: 'backlog',
+          tier: 1,
+          points: 25,
+          claimable: true,
+          assignee: '',
+          due: '',
+          tags: ['qa'],
+          inSprint: true,
+          scopeAdded: false,
+          blocked: false,
+          checks: []
         }
       ]
     });
@@ -452,21 +502,25 @@
       s.members = { ...base.members, ...(raw?.members || {}) };
       s.xpGranted = Array.isArray(raw?.xpGranted) ? raw.xpGranted : [];
       s.sprintHistory = Array.isArray(raw?.sprintHistory) ? raw.sprintHistory : [];
-      s.cards = (Array.isArray(raw?.cards) ? raw.cards : base.cards).map(c => ({
-        id: c.id || 'c_' + Math.random().toString(36).slice(2, 8),
-        title: c.title || 'Untitled',
-        description: c.description || '',
-        col: c.col || c.column || 'backlog',
-        tier: Number(c.tier) || 2,
-        points: Number(c.points ?? c.bossDamage ?? 50),
-        assignee: c.assignee || 'Sam',
-        due: c.due || '',
-        tags: Array.isArray(c.tags) ? c.tags : [],
-        inSprint: c.inSprint !== undefined ? Boolean(c.inSprint) : true,
-        scopeAdded: Boolean(c.scopeAdded),
-        blocked: Boolean(c.blocked),
-        checks: Array.isArray(c.checks) ? c.checks : []
-      }));
+      s.cards = (Array.isArray(raw?.cards) ? raw.cards : base.cards).map(c => {
+        const claimable = c.claimable !== undefined ? Boolean(c.claimable) : !c.assignee;
+        return {
+          id: c.id || 'c_' + Math.random().toString(36).slice(2, 8),
+          title: c.title || 'Untitled',
+          description: c.description || '',
+          col: c.col || c.column || 'backlog',
+          tier: Number(c.tier) || 2,
+          points: Number(c.points ?? c.bossDamage ?? 50),
+          claimable,
+          assignee: claimable ? '' : (c.assignee || 'Sam'),
+          due: c.due || '',
+          tags: Array.isArray(c.tags) ? c.tags : [],
+          inSprint: c.inSprint !== undefined ? Boolean(c.inSprint) : true,
+          scopeAdded: Boolean(c.scopeAdded),
+          blocked: Boolean(c.blocked),
+          checks: Array.isArray(c.checks) ? c.checks : []
+        };
+      });
       const inferredRoster = [
         ...(Array.isArray(raw?.roster) ? raw.roster : base.roster),
         ...Object.keys(s.members),
@@ -530,10 +584,23 @@
         const xp = (TIERS[c.tier] || TIERS[1]).xp;
         state.xpGranted.push(c.id);
         state.xp += xp;
-        state.members[c.assignee] ||= { xp: 0, clears: 0 };
-        state.members[c.assignee].xp += xp;
-        state.members[c.assignee].clears += 1;
+        if (!c.claimable && c.assignee) {
+          state.members[c.assignee] ||= { xp: 0, clears: 0 };
+          state.members[c.assignee].xp += xp;
+          state.members[c.assignee].clears += 1;
+        }
       }
+      save(true);
+      render();
+    }
+
+    function claimCard(id, memberName) {
+      const c = state.cards.find(x => x.id === id);
+      if (!c || !memberName) return;
+      c.claimable = false;
+      c.assignee = memberName;
+      if (c.col === 'backlog') c.col = 'active';
+      state.members[memberName] ||= { xp: 0, clears: 0 };
       save(true);
       render();
     }
@@ -551,12 +618,16 @@
       const member = document.getElementById('memberFilter').value;
       const tag = document.getElementById('tagFilter').value;
       const sprintOnly = document.getElementById('sprintOnlyFilter').checked;
+      const claimOnly = document.getElementById('claimOnlyFilter').checked;
       return state.cards.filter(c => {
         if (sprintOnly && !c.inSprint) return false;
-        if (member && c.assignee !== member) return false;
+        if (claimOnly && !c.claimable) return false;
+        if (member === '__CLAIMABLE__' && !c.claimable) return false;
+        if (member && member !== '__CLAIMABLE__' && c.assignee !== member) return false;
         if (tag && !c.tags.includes(tag)) return false;
         if (q) {
-          const hay = `${c.title} ${c.description} ${c.tags.join(' ')} ${c.assignee}`.toLowerCase();
+          const ownerText = c.claimable ? 'claimable open' : c.assignee;
+          const hay = `${c.title} ${c.description} ${c.tags.join(' ')} ${ownerText}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -569,9 +640,13 @@
       const mVal = mSel.value;
       const tVal = tSel.value;
       const tags = [...new Set(state.cards.flatMap(c => c.tags))].sort();
-      mSel.innerHTML = '<option value="">All party</option>' + state.roster.map(m => `<option>${m}</option>`).join('');
+      mSel.innerHTML =
+        '<option value="">All party</option>' +
+        '<option value="__CLAIMABLE__">Claimable (open)</option>' +
+        state.roster.map(m => `<option value="${m}">${m}</option>`).join('');
       tSel.innerHTML = '<option value="">All tags</option>' + tags.map(t => `<option>${t}</option>`).join('');
-      mSel.value = state.roster.includes(mVal) ? mVal : '';
+      const validMembers = ['', '__CLAIMABLE__', ...state.roster];
+      mSel.value = validMembers.includes(mVal) ? mVal : '';
       tSel.value = tags.includes(tVal) ? tVal : '';
     }
 
@@ -617,7 +692,7 @@
 
       document.getElementById('members').innerHTML = state.roster.map(name => {
         const s = state.members[name] || { xp: 0, clears: 0 };
-        const activeCount = state.cards.filter(c => c.assignee === name && c.col !== 'cleared').length;
+        const activeCount = state.cards.filter(c => !c.claimable && c.assignee === name && c.col !== 'cleared').length;
         return `
           <div class="member">
             <div><strong>${name}</strong><small>${activeCount} open · ${s.clears} cleared</small></div>
@@ -631,6 +706,11 @@
 
       const board = document.getElementById('board');
       board.innerHTML = '';
+
+      const defaultClaimer = (() => {
+        const f = document.getElementById('memberFilter').value;
+        return state.roster.includes(f) ? f : (state.roster[0] || 'Sam');
+      })();
 
       for (const [colId, label] of COLS) {
         const list = visible.filter(c => c.col === colId);
@@ -651,7 +731,7 @@
           const art = await fetchArt(t.q);
           const locked = state.xpGranted.includes(c.id);
           const el = document.createElement('div');
-          el.className = `card ${c.blocked ? 'blocked' : ''}`;
+          el.className = `card ${c.blocked ? 'blocked' : ''} ${c.claimable ? 'claimable' : ''}`;
           el.draggable = true;
           el.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', c.id));
 
@@ -661,6 +741,15 @@
                   <input type="checkbox" data-chk="${c.id}:${idx}" ${ch.done ? 'checked' : ''} />
                   <span>${ch.text}</span>
                 </label>`).join('')}</div>`
+            : '';
+
+          const claimControls = c.claimable
+            ? `
+              <select data-claimer="${c.id}" style="padding:3px 5px;font-size:11px;">
+                ${state.roster.map(m => `<option ${m === defaultClaimer ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+              <button class="claim-btn" data-claim="${c.id}">Claim</button>
+            `
             : '';
 
           el.innerHTML = `
@@ -674,7 +763,9 @@
             <div class="meta">
               <span class="tag">${t.tag} · ${t.xp} XP</span>
               <span class="pill-tag">${c.points} pts</span>
-              <span>${c.assignee}</span>
+              ${c.claimable
+                ? `<span class="pill-tag flag-claim">Claimable</span>`
+                : `<span>${c.assignee}</span>`}
               ${c.inSprint ? `<span class="pill-tag flag-sprint">Sprint</span>` : `<span class="pill-tag">Backlog</span>`}
               ${c.scopeAdded ? `<span class="pill-tag flag-scope">scope+</span>` : ''}
               ${c.blocked ? `<span class="pill-tag flag-blocked">Blocked</span>` : ''}
@@ -684,6 +775,7 @@
             </div>
             ${checksHtml}
             <div class="actions">
+              ${claimControls}
               <button data-edit="${c.id}">Edit</button>
               <button data-blk="${c.id}">${c.blocked ? 'Unblock' : 'Block'}</button>
               ${colId !== 'cleared'
@@ -696,6 +788,11 @@
         board.appendChild(col);
       }
 
+      board.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => {
+        const id = b.dataset.claim;
+        const sel = board.querySelector(`[data-claimer="${id}"]`);
+        claimCard(id, sel ? sel.value : state.roster[0]);
+      });
       board.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openCardEditor(b.dataset.edit));
       board.querySelectorAll('[data-blk]').forEach(b => b.onclick = () => {
         const c = state.cards.find(x => x.id === b.dataset.blk);
@@ -715,7 +812,6 @@
         };
       });
 
-      // Sprint History
       document.getElementById('historyCount').textContent = state.sprintHistory.length;
       document.getElementById('historyList').innerHTML = state.sprintHistory.length
         ? state.sprintHistory.slice().reverse().map(h => `
@@ -734,6 +830,17 @@
 
     // Card Editor
     const cardDlg = document.getElementById('cardDlg');
+    const modeAssigned = document.getElementById('modeAssigned');
+    const modeClaimable = document.getElementById('modeClaimable');
+    const cAssignee = document.getElementById('cAssignee');
+
+    function syncAssignModeUI() {
+      const isClaim = modeClaimable.checked;
+      cAssignee.disabled = isClaim;
+    }
+    modeAssigned.onchange = syncAssignModeUI;
+    modeClaimable.onchange = syncAssignModeUI;
+
     function renderCheckEditor() {
       document.getElementById('checkEditor').innerHTML = draftChecks.map((ch, i) => `
         <div class="check-row">
@@ -747,20 +854,23 @@
     }
 
     function populateAssigneeSelect(selected) {
-      const sel = document.getElementById('cAssignee');
       const list = state.roster.length ? state.roster : ['Sam'];
-      sel.innerHTML = list.map(m => `<option>${m}</option>`).join('');
-      sel.value = list.includes(selected) ? selected : list[0];
+      cAssignee.innerHTML = list.map(m => `<option>${m}</option>`).join('');
+      cAssignee.value = list.includes(selected) ? selected : list[0];
     }
 
     function openCardEditor(id = null) {
       const c = id ? state.cards.find(x => x.id === id) : null;
+      const isClaim = c ? Boolean(c.claimable) : false;
       document.getElementById('cardDlgTitle').textContent = c ? 'Edit Card' : 'New Card';
       document.getElementById('editId').value = c ? c.id : '';
       document.getElementById('cTitle').value = c ? c.title : '';
       document.getElementById('cDesc').value = c ? c.description : '';
       document.getElementById('cCol').value = c ? c.col : 'backlog';
-      populateAssigneeSelect(c ? c.assignee : state.roster[0]);
+      modeClaimable.checked = isClaim;
+      modeAssigned.checked = !isClaim;
+      populateAssigneeSelect(c && !isClaim ? c.assignee : state.roster[0]);
+      syncAssignModeUI();
       document.getElementById('cTier').value = c ? String(c.tier) : '3';
       document.getElementById('cPoints').value = c ? c.points : 50;
       document.getElementById('cDue').value = c ? c.due : '';
@@ -793,9 +903,12 @@
       e.preventDefault();
       const id = document.getElementById('editId').value;
       const existing = id ? state.cards.find(c => c.id === id) : null;
-      const assignee = document.getElementById('cAssignee').value || state.roster[0] || 'Sam';
-      if (!state.roster.includes(assignee)) state.roster.push(assignee);
-      state.members[assignee] ||= { xp: 0, clears: 0 };
+      const claimable = modeClaimable.checked;
+      const assignee = claimable ? '' : (cAssignee.value || state.roster[0] || 'Sam');
+      if (!claimable) {
+        if (!state.roster.includes(assignee)) state.roster.push(assignee);
+        state.members[assignee] ||= { xp: 0, clears: 0 };
+      }
 
       const inSprint = document.getElementById('cInSprint').checked;
       const scopeAdded = existing
@@ -807,6 +920,7 @@
         title: document.getElementById('cTitle').value.trim(),
         description: document.getElementById('cDesc').value.trim(),
         col: document.getElementById('cCol').value,
+        claimable,
         assignee,
         tier: Number(document.getElementById('cTier').value) || 3,
         points: Number(document.getElementById('cPoints').value) || 0,
@@ -825,8 +939,10 @@
         state.xpGranted.push(payload.id);
         const xp = (TIERS[payload.tier] || TIERS[1]).xp;
         state.xp += xp;
-        state.members[assignee].xp += xp;
-        state.members[assignee].clears += 1;
+        if (!claimable && assignee) {
+          state.members[assignee].xp += xp;
+          state.members[assignee].clears += 1;
+        }
       }
       cardDlg.close();
       save(true); render();
@@ -855,7 +971,7 @@
             xp: (state.members[nextName]?.xp || 0) + (state.members[oldName]?.xp || 0),
             clears: (state.members[nextName]?.clears || 0) + (state.members[oldName]?.clears || 0)
           };
-          state.cards.forEach(c => { if (c.assignee === oldName) c.assignee = nextName; });
+          state.cards.forEach(c => { if (!c.claimable && c.assignee === oldName) c.assignee = nextName; });
           save(true); render(); renderPartyList();
         };
       });
@@ -867,7 +983,7 @@
           state.roster.splice(i, 1);
           const fallback = state.roster[0] || 'Unassigned';
           state.members[fallback] ||= { xp: 0, clears: 0 };
-          state.cards.forEach(c => { if (c.assignee === removed) c.assignee = fallback; });
+          state.cards.forEach(c => { if (!c.claimable && c.assignee === removed) c.assignee = fallback; });
           save(true); render(); renderPartyList();
         };
       });
@@ -917,6 +1033,7 @@
       const unfinishedSprint = sprintCards.filter(c => c.col !== 'cleared');
       const memberXpDelta = {};
       shippedCards.forEach(c => {
+        if (c.claimable || !c.assignee) return;
         const xp = (TIERS[c.tier] || TIERS[1]).xp;
         memberXpDelta[c.assignee] = (memberXpDelta[c.assignee] || 0) + xp;
       });
@@ -936,8 +1053,6 @@
       state.sprint.id = `sprint-${state.sprint.completedCount + 1}`;
       state.sprint.startedAt = new Date().toISOString().slice(0, 10);
 
-      // Remove cleared cards from active board (they live in sprintHistory now),
-      // and either re-queue unfinished sprint cards or leave them in place.
       state.cards = state.cards
         .filter(c => c.col !== 'cleared')
         .map(c => {
@@ -951,7 +1066,7 @@
       render();
     };
 
-    ['searchInput', 'memberFilter', 'tagFilter', 'sprintOnlyFilter'].forEach(id => {
+    ['searchInput', 'memberFilter', 'tagFilter', 'sprintOnlyFilter', 'claimOnlyFilter'].forEach(id => {
       document.getElementById(id).addEventListener('input', render);
       document.getElementById(id).addEventListener('change', render);
     });
@@ -960,6 +1075,7 @@
       document.getElementById('memberFilter').value = '';
       document.getElementById('tagFilter').value = '';
       document.getElementById('sprintOnlyFilter').checked = false;
+      document.getElementById('claimOnlyFilter').checked = false;
       render();
     };
 
